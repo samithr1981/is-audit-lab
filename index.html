@@ -1,0 +1,1301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IS Audit Lab — Data Transfer Endpoint Audit | DISA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --paper:#f7f5f1; --paper2:#efece6; --paper3:#e5e0d8;
+  --ink:#1b1916; --ink2:#3c3830; --ink3:#746e65; --ink4:#b0a99f;
+  --border:#d9d3c9;
+  --navy:#152742; --navy2:#1e3a5f; --navy3:#27517a;
+  --red:#b83208; --red-l:#f9ece7; --red-d:#8a2506;
+  --blue:#17528a; --blue-l:#e8f0f9;
+  --green:#1b6b40; --green-l:#e6f4ed;
+  --amber:#8a5a0a; --amber-l:#fdf3de;
+  --teal:#0e6b6b; --teal-l:#e0f5f5;
+  --purple:#5b3a8a; --purple-l:#f0ebfa;
+  --sans:'DM Sans',sans-serif;
+  --serif:'DM Serif Display',serif;
+  --mono:'JetBrains Mono',monospace;
+  --r:8px; --rl:12px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:var(--sans);background:var(--paper);color:var(--ink);line-height:1.6;font-size:15px;-webkit-font-smoothing:antialiased}
+button{font-family:var(--sans);cursor:pointer}
+strong{font-weight:600}
+
+/* ══ HEADER ══ */
+#hdr{background:var(--navy);color:#fff;padding:2.5rem 2rem 2rem;position:relative;overflow:hidden}
+#hdr::before{content:'';position:absolute;top:-80px;right:-100px;width:420px;height:420px;border-radius:50%;border:1px solid rgba(255,255,255,.04);pointer-events:none}
+#hdr::after{content:'';position:absolute;bottom:-40px;left:-40px;width:240px;height:240px;border-radius:50%;border:1px solid rgba(255,255,255,.03);pointer-events:none}
+.hdr-in{max-width:1000px;margin:0 auto;position:relative;z-index:1}
+.hdr-eye{font-size:11px;font-weight:500;letter-spacing:2px;text-transform:uppercase;color:rgba(255,255,255,.4);margin-bottom:.5rem}
+.hdr-h1{font-family:var(--serif);font-size:clamp(1.8rem,4vw,2.8rem);line-height:1.1;color:#fff;margin-bottom:.5rem}
+.hdr-sub{font-size:14px;color:rgba(255,255,255,.6);max-width:580px;line-height:1.65;margin-bottom:1.5rem}
+.hdr-layers{display:flex;flex-wrap:wrap;gap:8px}
+.hdr-layer{font-size:11px;font-weight:600;padding:4px 12px;border-radius:100px;border:1px solid rgba(255,255,255,.15);color:rgba(255,255,255,.7);letter-spacing:.3px}
+
+/* ══ STUDENT BAR ══ */
+#idBar{background:var(--navy2);border-bottom:1px solid rgba(255,255,255,.08);padding:.65rem 2rem}
+.id-in{max-width:1000px;margin:0 auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.id-label{font-size:12px;color:rgba(255,255,255,.45);font-weight:500}
+.id-input{padding:5px 11px;border-radius:var(--r);border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:#fff;font-family:var(--sans);font-size:13px;width:170px;outline:none;transition:border-color .15s}
+.id-input::placeholder{color:rgba(255,255,255,.25)}
+.id-input:focus{border-color:rgba(255,255,255,.45)}
+#idStatus{font-size:12px;color:rgba(255,255,255,.4);margin-left:auto}
+
+/* ══ TWO-COLUMN LAYOUT ══ */
+#appWrap{max-width:1000px;margin:0 auto;padding:1.5rem 2rem 5rem;display:grid;grid-template-columns:220px 1fr;gap:1.5rem;align-items:start}
+@media(max-width:720px){#appWrap{grid-template-columns:1fr;padding:1rem 1rem 4rem}}
+
+/* ══ LEFT SIDEBAR — LAYER NAV ══ */
+#layerNav{position:sticky;top:1rem}
+.layer-nav-title{font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--ink4);margin-bottom:.75rem}
+.layer-btn{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r);background:var(--paper);color:var(--ink2);font-size:13px;font-weight:500;text-align:left;transition:all .15s;margin-bottom:6px;outline:none}
+.layer-btn:hover{border-color:var(--ink3);background:var(--paper2)}
+.layer-btn.active{background:var(--navy);color:#fff;border-color:var(--navy)}
+.layer-btn.done{border-color:var(--green);color:var(--green);background:var(--green-l)}
+.layer-btn.done.active{background:var(--green);color:#fff;border-color:var(--green)}
+.lbtn-ico{width:28px;height:28px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;background:rgba(255,255,255,.12)}
+.layer-btn:not(.active) .lbtn-ico{background:var(--paper2)}
+.lbtn-num{font-family:var(--mono);font-size:10px;font-weight:500;color:var(--ink4);display:block;margin-top:2px}
+.layer-progress{margin-top:1rem;padding:10px 12px;background:var(--paper2);border:1px solid var(--border);border-radius:var(--r)}
+.lp-label{font-size:11px;color:var(--ink3);margin-bottom:5px}
+.lp-track{height:5px;background:var(--paper3);border-radius:3px;overflow:hidden}
+.lp-fill{height:100%;background:var(--green);border-radius:3px;transition:width .4s ease;width:0%}
+.lp-count{font-size:11px;color:var(--ink3);margin-top:4px;text-align:right}
+
+/* ══ RIGHT PANEL ══ */
+#panelArea .layer-panel{display:none;animation:fadeUp .2s ease}
+#panelArea .layer-panel.active{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+
+/* Panel header */
+.panel-hdr{border-radius:var(--rl);padding:1.1rem 1.4rem;margin-bottom:1.1rem;position:relative;overflow:hidden}
+.ph-layer{font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;opacity:.65;margin-bottom:.4rem}
+.ph-title{font-family:var(--serif);font-size:1.3rem;line-height:1.2;margin-bottom:.3rem}
+.ph-sub{font-size:12px;opacity:.7;line-height:1.5}
+.ph-risk{display:inline-flex;align-items:center;gap:5px;margin-top:.6rem;font-size:11px;font-weight:600;padding:3px 10px;border-radius:100px;background:rgba(255,255,255,.15)}
+
+/* Layer colours */
+.ph-1{background:#1e3a5f;color:#fff}
+.ph-2{background:#1a4d2a;color:#fff}
+.ph-3{background:#17528a;color:#fff}
+.ph-4{background:#0e4a4a;color:#fff}
+.ph-5{background:#5b3a8a;color:#fff}
+.ph-6{background:#152742;color:#fff}
+
+/* What the auditor checks */
+.audit-checks{background:var(--paper2);border:1px solid var(--border);border-radius:var(--rl);padding:1rem 1.2rem;margin-bottom:1.1rem}
+.ac-title{font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--ink3);margin-bottom:.6rem}
+.ac-list{list-style:none;display:flex;flex-direction:column;gap:4px}
+.ac-item{font-size:13px;color:var(--ink2);padding:5px 10px 5px 28px;position:relative;border-radius:5px;line-height:1.4}
+.ac-item::before{content:'→';position:absolute;left:8px;top:5px;font-size:12px;color:var(--ink4)}
+
+/* Injected flaw callout */
+.flaw-callout{background:#fde8e2;border:1px solid #f5c4b3;border-radius:var(--rl);padding:.875rem 1.1rem;margin-bottom:1.1rem;display:flex;gap:10px;align-items:flex-start}
+.flaw-ico{font-size:18px;flex-shrink:0;line-height:1.3}
+.flaw-body{}
+.flaw-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--red);margin-bottom:3px}
+.flaw-txt{font-size:13px;color:#5a1010;line-height:1.55}
+
+/* Control cards */
+.ctrl-cards{display:flex;flex-direction:column;gap:9px;margin-bottom:1rem}
+.ctrl-card{background:var(--paper);border:1px solid var(--border);border-radius:var(--rl);padding:.9rem 1.1rem;transition:border-color .15s}
+.ctrl-card:not(.submitted):hover{border-color:var(--ink3)}
+.ctrl-num{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--ink4);display:block;margin-bottom:5px}
+.ctrl-txt{font-size:14px;font-weight:500;color:var(--ink);line-height:1.5;margin-bottom:10px}
+.ctrl-btns{display:flex;gap:7px;flex-wrap:wrap}
+.ctrl-btn{flex:1;min-width:150px;padding:9px 12px;border-radius:var(--r);border:1.5px solid var(--border);background:var(--paper);font-size:13px;font-weight:500;color:var(--ink2);transition:all .15s;display:flex;align-items:center;gap:7px}
+.ctrl-btn:hover{border-color:var(--ink3)}
+.ctrl-btn-t.sel{border-color:var(--red);background:var(--red-l);color:var(--red)}
+.ctrl-btn-n.sel{border-color:var(--green);background:var(--green-l);color:var(--green)}
+.btn-ico{width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0}
+.ico-t{background:#fde8e2;color:var(--red)}.ico-n{background:var(--green-l);color:var(--green)}
+
+/* Submit row */
+.submit-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:.8rem 1.1rem;background:var(--paper2);border:1px solid var(--border);border-radius:var(--r);flex-wrap:wrap;margin-bottom:.5rem}
+.sub-prog{font-size:13px;color:var(--ink3)}
+.btn-submit{padding:9px 22px;background:var(--navy);color:#fff;border:none;border-radius:var(--r);font-size:13px;font-weight:600;transition:background .15s}
+.btn-submit:hover:not(:disabled){background:var(--navy2)}
+.btn-submit:disabled{opacity:.38;cursor:not-allowed}
+
+/* Results in card */
+.ctrl-result{margin-top:9px;display:flex;flex-direction:column;gap:7px}
+.cmp-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 11px;border-radius:var(--r);background:var(--paper2)}
+.cmp-item{display:flex;flex-direction:column;gap:2px}
+.cmp-lbl{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.7px;color:var(--ink4)}
+.cmp-val{font-size:13px;font-weight:600}
+.cv-t{color:var(--red)}.cv-n{color:var(--green)}
+.cmp-arrow{font-size:16px;color:var(--ink4);padding:0 2px}
+.vbox{font-size:13px;line-height:1.65;padding:9px 12px;border-radius:var(--r);border-left:3px solid}
+.vbox-c{background:var(--green-l);border-color:var(--green);color:#1a4d2a}
+.vbox-w{background:#fde8e2;border-color:var(--red);color:#7a1e10}
+.pill{font-size:10px;font-weight:700;padding:2px 8px;border-radius:4px;display:inline-block;margin-top:2px}
+.pill-reg{background:var(--blue-l);color:var(--blue)}
+.pill-sev-critical{background:#fde8e2;color:#7a1e10}
+.pill-sev-medium{background:var(--amber-l);color:#6b4208}
+.pill-sev-low{background:var(--green-l);color:#1a4d2a}
+.pill-iso{background:var(--teal-l);color:var(--teal);letter-spacing:.3px}
+
+/* ══ LAYER RESULTS ══ */
+.layer-results{display:flex;flex-direction:column;gap:1.1rem;margin-top:.25rem}
+.scoreboard{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+.sb-card{background:var(--paper2);border:1px solid var(--border);border-radius:var(--r);padding:.8rem;text-align:center}
+.sb-n{font-family:var(--serif);font-size:1.9rem;line-height:1}
+.sb-l{font-size:11px;color:var(--ink3);margin-top:3px;font-weight:500}
+.sbn-main{color:var(--navy)}.sbn-g{color:var(--green)}.sbn-r{color:var(--red)}.sbn-a{color:var(--amber)}
+
+/* Risk bars */
+.risk-cmp{background:var(--paper);border:1px solid var(--border);border-radius:var(--rl);padding:1rem 1.2rem}
+.risk-cmp-h{font-size:13px;font-weight:600;color:var(--ink);margin-bottom:12px}
+.rbar-rows{display:flex;flex-direction:column;gap:9px;margin-bottom:11px}
+.rbar-row{display:flex;align-items:center;gap:11px}
+.rbar-lbl{font-size:12px;color:var(--ink3);width:105px;flex-shrink:0}
+.rbar-track{flex:1;height:9px;background:var(--paper3);border-radius:5px;overflow:hidden}
+.rbar-fill{height:100%;border-radius:5px;width:0%;transition:width 1s ease}
+.rb-u{background:var(--red)}.rb-m{background:var(--navy)}
+.rbar-num{font-size:13px;font-weight:700;min-width:28px;text-align:right}
+.rn-h{color:var(--red)}.rn-m{color:var(--amber)}.rn-l{color:var(--green)}.rn-mod{color:var(--navy)}
+.dev-msg{font-size:13px;line-height:1.55;padding:9px 12px;border-radius:var(--r);border-left:3px solid}
+.dev-ok{background:var(--green-l);border-color:var(--green);color:#1a4d2a}
+.dev-warn{background:var(--amber-l);border-color:var(--amber);color:#6b4208}
+.dev-bad{background:#fde8e2;border-color:var(--red);color:#7a1e10}
+
+/* Gap analysis */
+.gap-wrap{background:var(--paper);border:1px solid var(--border);border-radius:var(--rl);padding:1rem 1.2rem}
+.gap-h{font-size:13px;font-weight:600;color:var(--ink);margin-bottom:9px}
+.gap-item{display:flex;gap:9px;padding:9px 0;border-bottom:1px solid var(--border)}
+.gap-item:last-child{border-bottom:none}
+.gap-sev{font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;padding:3px 4px;border-radius:3px;flex-shrink:0;margin-top:1px;line-height:1.2}
+.gc{background:#fde8e2;color:#7a1e10}.gm{background:var(--amber-l);color:#6b4208}
+.gap-body{flex:1}
+.gap-obs{font-size:13px;font-weight:500;color:var(--ink);margin-bottom:3px;line-height:1.4}
+.gap-exp{font-size:12px;color:var(--ink2);line-height:1.6;margin-bottom:3px}
+.gap-reg{font-size:11px;font-weight:500;color:var(--blue)}
+
+/* Verdict */
+.final-v{font-size:14px;line-height:1.65;padding:.9rem 1.2rem;border-radius:var(--r);border-left:4px solid}
+.fv-good{background:var(--green-l);border-color:var(--green);color:#1a4d2a}
+.fv-ok{background:var(--amber-l);border-color:var(--amber);color:#6b4208}
+.fv-weak{background:#fde8e2;border-color:var(--red);color:#7a1e10}
+
+/* Nav buttons */
+.nav-row{display:flex;gap:8px;justify-content:flex-end;margin-top:.5rem;flex-wrap:wrap}
+.btn-next-layer{padding:9px 20px;background:var(--navy);color:#fff;border:none;border-radius:var(--r);font-size:13px;font-weight:600;transition:background .15s}
+.btn-next-layer:hover{background:var(--navy2)}
+.btn-retry{padding:9px 18px;background:transparent;border:1px solid var(--border);border-radius:var(--r);font-size:13px;color:var(--ink2);transition:all .15s}
+.btn-retry:hover{border-color:var(--navy);color:var(--navy)}
+
+/* ══ OVERALL RESULTS ══ */
+#overallResults{display:none}
+.overall-hdr{background:var(--navy);color:#fff;border-radius:var(--rl);padding:1.25rem 1.4rem;margin-bottom:1.2rem}
+.ov-h1{font-family:var(--serif);font-size:1.5rem;color:#fff;margin-bottom:.3rem}
+.ov-sub{font-size:13px;color:rgba(255,255,255,.6)}
+.ov-scorecard{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:1.2rem}
+.ov-card{background:var(--paper2);border:1px solid var(--border);border-radius:var(--r);padding:.9rem;text-align:center}
+.ov-num{font-family:var(--serif);font-size:2rem;line-height:1}
+.ov-lbl{font-size:11px;color:var(--ink3);margin-top:3px;font-weight:500}
+.layer-breakdown{background:var(--paper);border:1px solid var(--border);border-radius:var(--rl);padding:1rem 1.2rem;margin-bottom:1rem}
+.lb-title{font-size:13px;font-weight:600;color:var(--ink);margin-bottom:12px}
+.lb-row{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.lb-row:last-child{margin-bottom:0}
+.lb-name{font-size:12px;color:var(--ink2);width:170px;flex-shrink:0;font-weight:500}
+.lb-track{flex:1;height:8px;background:var(--paper3);border-radius:4px;overflow:hidden}
+.lb-fill{height:100%;border-radius:4px;transition:width 1s ease;width:0%}
+.lb-num{font-size:12px;font-weight:600;min-width:32px;text-align:right}
+.capture-row{background:var(--blue-l);border:1px solid #b5d4f4;border-radius:var(--rl);padding:.9rem 1.1rem;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.cap-txt{font-size:13px;color:var(--blue);flex:1;line-height:1.5}
+.btn-cap{padding:9px 20px;background:var(--blue);color:#fff;border:none;border-radius:var(--r);font-size:13px;font-weight:600;transition:background .15s}
+.btn-cap:hover{background:var(--navy)}
+.btn-cap:disabled{opacity:.5;cursor:not-allowed}
+.cap-ok{font-size:13px;color:#1a4d2a;background:var(--green-l);border-radius:var(--r);padding:6px 12px;display:none}
+.cap-ok.show{display:block}
+.btn-restart{padding:9px 20px;background:transparent;border:1.5px solid var(--navy);border-radius:var(--r);font-size:13px;font-weight:600;color:var(--navy);transition:all .15s}
+.btn-restart:hover{background:var(--navy);color:#fff}
+
+/* ══ FOOTER ══ */
+#ftr{background:var(--navy);color:rgba(255,255,255,.38);padding:1.5rem 2rem;text-align:center;font-size:12px;line-height:1.8}
+#ftr strong{color:rgba(255,255,255,.65)}
+
+@media(max-width:600px){
+  .ctrl-btns{flex-direction:column}.ctrl-btn{min-width:unset}
+  .scoreboard{grid-template-columns:repeat(2,1fr)}
+  .scoreboard .sb-card:first-child{grid-column:1/-1}
+  .rbar-lbl{width:72px;font-size:11px}
+  #layerNav{position:static}
+  .layer-btn .lbtn-num{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header id="hdr">
+  <div class="hdr-in">
+    <div class="hdr-eye">Diploma in Information Systems Audit</div>
+    <h1 class="hdr-h1">Data Transfer Endpoint Audit Lab</h1>
+    <p class="hdr-sub">Audit a complete data transfer pipeline layer by layer. Each layer has deliberately injected flaws — find them, classify the risk, and see how your assessment compares to the model answer.</p>
+    <div class="hdr-layers">
+      <span class="hdr-layer">1 · Source Endpoint</span>
+      <span class="hdr-layer">2 · Application Layer</span>
+      <span class="hdr-layer">3 · Transmission Layer</span>
+      <span class="hdr-layer">4 · Intermediate Systems</span>
+      <span class="hdr-layer">5 · Destination Endpoint</span>
+      <span class="hdr-layer">6 · Audit &amp; Monitoring</span>
+    </div>
+  </div>
+</header>
+
+<!-- STUDENT ID BAR -->
+<div id="idBar">
+  <div class="id-in">
+    <span class="id-label">Name</span>
+    <input class="id-input" type="text" id="sName" placeholder="Full name" autocomplete="name">
+    <span style="color:rgba(255,255,255,.2)">·</span>
+    <span class="id-label">Roll No.</span>
+    <input class="id-input" type="text" id="sRoll" placeholder="e.g. DISA-2025-042" style="width:155px">
+    <span id="idStatus"></span>
+  </div>
+</div>
+
+<!-- TWO-COLUMN APP -->
+<div id="appWrap">
+
+  <!-- LEFT: LAYER NAV -->
+  <aside id="layerNav">
+    <div class="layer-nav-title">Audit Layers</div>
+    <div id="layerBtns"></div>
+    <div class="layer-progress">
+      <div class="lp-label">Overall progress</div>
+      <div class="lp-track"><div class="lp-fill" id="lpFill"></div></div>
+      <div class="lp-count" id="lpCount">0 of 6 layers done</div>
+    </div>
+  </aside>
+
+  <!-- RIGHT: PANELS -->
+  <div id="panelArea">
+    <div id="layerPanels"></div>
+    <div id="overallResults"></div>
+  </div>
+
+</div>
+
+<footer id="ftr">
+  <strong>IS Audit Lab — Data Transfer Endpoint Audit</strong><br>
+  DISA Diploma · Bharat Finance Ltd Scenario · Assessment Tool for CA Students<br>
+  <span style="opacity:.4;font-size:11px;display:block;margin-top:4px">All entities, systems, and scenarios are fictitious and for educational use only.</span>
+</footer>
+
+<!-- ══════════════════════════════════════════════
+     SECTION 1 — CONFIG
+══════════════════════════════════════════════ -->
+<script>
+const CONFIG = {
+  courseVersion: "1.0",
+  courseName: "IS Audit Lab — Data Transfer Endpoint Audit",
+  capture: {
+    enabled: false,
+    mode: 'formspree',
+    endpoint: 'https://formspree.io/f/REPLACE_WITH_YOUR_FORM_ID'
+  }
+};
+</script>
+
+<!-- ══════════════════════════════════════════════
+     SECTION 2 — LAYER & SCENARIO DATA
+     To add a new layer: add an object to LAYERS[].
+     To add controls: push to any controls[] array.
+     To add a new scenario: change SCENARIO_META.
+══════════════════════════════════════════════ -->
+<script>
+/* ── SCENARIO CONTEXT ── */
+const SCENARIO_META = {
+  entity: "Bharat Finance Ltd (NBFC)",
+  vendor: "CreditPulse Analytics Pvt Ltd",
+  flow: "Loan application data sent from Bharat Finance's loan origination system to CreditPulse Analytics via REST API for credit scorecard computation. Data includes customer PAN, income, account history, and address details.",
+  injectedFlaws: [
+    { layer: "Source Endpoint",      flaw: "No authentication on the sender application" },
+    { layer: "Application Layer",    flaw: "SQL injection vulnerability in data preparation module" },
+    { layer: "Transmission Layer",   flaw: "No HTTPS — plain HTTP used for API calls" },
+    { layer: "Intermediate Systems", flaw: "No rate limiting on the API gateway" },
+    { layer: "Audit & Monitoring",   flaw: "Transfer logs are missing / not retained" },
+    { layer: "Destination Endpoint", flaw: "Customer data stored in plain text at vendor" }
+  ]
+};
+
+/* ── LAYERS ── */
+const LAYERS = [
+
+  /* ══════════════════════════════════════
+     LAYER 1 — SOURCE ENDPOINT
+  ══════════════════════════════════════ */
+  {
+    id: "L1",
+    num: "01",
+    icon: "⬡",
+    label: "Source Endpoint",
+    colorCls: "ph-1",
+    subtitle: "Where data originates — the loan origination system at Bharat Finance Ltd",
+    auditChecks: [
+      "Authentication: who initiated the transfer?",
+      "Authorization: is this system/user permitted to send this data?",
+      "Data classification: is PII / confidential data being sent?",
+      "Data validation before transmission",
+      "Audit trail: is the send event logged at source?"
+    ],
+    injectedFlaw: {
+      label: "Injected Flaw",
+      txt: "The loan origination system has no authentication mechanism on the API sender module. Any process running on the server can initiate a data transfer to CreditPulse without credential verification."
+    },
+    riskStatement: "Unauthorized data sent, impersonation of sender, no accountability for transfers",
+    controls: [
+      {
+        id: "L1C1",
+        txt: "The API sender module on the loan origination system does not require any authentication credential (username, token, or certificate) before initiating a data transfer to CreditPulse.",
+        threat: true, sev: "critical",
+        exp: "No authentication at the source means any process or user on that server can trigger a bulk data transfer to an external vendor. There is no way to confirm who or what initiated the transfer. This violates the fundamental access control principle and DPDPA S.8(2) security obligations. An IS Auditor must raise this as critical — it enables unauthorized exfiltration.",
+        reg: "DPDPA 2023 S.8(2) — Security obligations; ISO 27001:2022 A.8.5 — Secure authentication",
+        iso: "ISO 27001 A.8.5"
+      },
+      {
+        id: "L1C2",
+        txt: "The data transferred includes customer PAN, full name, date of birth, address, income, and 24-month account transaction history. The system has no data classification tagging on outbound records.",
+        threat: true, sev: "critical",
+        exp: "PAN, address, and financial transaction history are classified as Sensitive Personal Data or Information (SPDI) under the IT Act 2000 SPDI Rules. The absence of data classification means the system cannot enforce differential controls — it treats all outbound data the same regardless of sensitivity. An auditor must verify that a formal data classification scheme exists and is enforced at the source.",
+        reg: "IT Act 2000 S.43A / SPDI Rules 2011 — Sensitive personal data must be classified",
+        iso: "ISO 27001 A.5.12"
+      },
+      {
+        id: "L1C3",
+        txt: "The source system validates that mandatory fields (PAN, income) are non-null before sending. A schema validation check runs before each API call.",
+        threat: false, sev: null,
+        exp: "Input validation at the source is a positive control. Ensuring mandatory fields are present and schema-validated before transmission prevents garbage data from reaching the vendor and reduces processing errors. Document this as a working control.",
+        reg: null, iso: null
+      },
+      {
+        id: "L1C4",
+        txt: "There is no authorization check at the source — the system does not verify whether the specific customer record has consent recorded before including it in the transfer to CreditPulse.",
+        threat: true, sev: "critical",
+        exp: "DPDPA 2023 requires that a Data Fiduciary has a lawful basis (consent or legitimate use) before processing personal data. If no consent check exists at source, data for customers who have not consented could be transferred. This is a direct violation of DPDPA's consent and purpose limitation requirements.",
+        reg: "DPDPA 2023 S.6 — Consent; S.4 — Grounds for processing personal data",
+        iso: "ISO 27001 A.5.34"
+      },
+      {
+        id: "L1C5",
+        txt: "A source-side event log records each transfer batch: timestamp, number of records, and the system account that triggered the job.",
+        threat: false, sev: null,
+        exp: "Source-side logging is a positive control that supports non-repudiation. Recording timestamp, record count, and triggering account means the audit trail can confirm what was sent and when. This partially mitigates the authentication gap — though logging alone cannot substitute for proper authentication.",
+        reg: null, iso: null
+      }
+    ]
+  },
+
+  /* ══════════════════════════════════════
+     LAYER 2 — APPLICATION LAYER
+  ══════════════════════════════════════ */
+  {
+    id: "L2",
+    num: "02",
+    icon: "⬡",
+    label: "Application Layer",
+    colorCls: "ph-2",
+    subtitle: "Business logic that prepares and processes data before transmission",
+    auditChecks: [
+      "Input validation — is incoming data sanitised before processing?",
+      "Data masking / tokenization — are sensitive fields masked before use?",
+      "Transaction logging — are all operations logged?",
+      "API security — are auth tokens, rate limits, and input checks in place?",
+      "Error handling — do errors expose sensitive data in messages?"
+    ],
+    injectedFlaw: {
+      label: "Injected Flaw",
+      txt: "The data preparation module builds SQL queries by concatenating raw user-supplied input directly into the query string — no parameterized queries or prepared statements are used. Classic SQL injection vulnerability."
+    },
+    riskStatement: "Data leakage via application flaws, unauthorized data extraction, query manipulation",
+    controls: [
+      {
+        id: "L2C1",
+        txt: "The data preparation module constructs SQL queries by string concatenation of raw input values: e.g., query = 'SELECT * FROM customers WHERE pan = ' + userInput. No parameterized queries or prepared statements are used.",
+        threat: true, sev: "critical",
+        exp: "String concatenation in SQL queries is a textbook SQL injection vulnerability. An attacker who can control the input (or inject via upstream data) could extract the entire customer database, modify records, or drop tables. For a financial entity processing SPDI, this is a critical vulnerability under IT Act S.43A. The fix is mandatory use of parameterized queries or prepared statements.",
+        reg: "IT Act 2000 S.43A — Reasonable security practices; OWASP Top 10 A03:2021 — Injection",
+        iso: "ISO 27001 A.8.28 — Secure coding"
+      },
+      {
+        id: "L2C2",
+        txt: "PAN numbers in the outbound payload are masked to show only the last 4 digits: XXXXX1234F. The masking is applied in the application layer before the API call is made.",
+        threat: false, sev: null,
+        exp: "PAN masking at the application layer before transmission is a strong positive control. It ensures the full PAN is not exposed in transit, in logs, or at the vendor. This aligns with RBI and DPDPA data minimisation principles. Document this as a working control.",
+        reg: null, iso: null
+      },
+      {
+        id: "L2C3",
+        txt: "Application error responses include full stack traces and database error messages. A test showed: 'Error: column customers.aadhaar_no does not exist in table' returned in the API error body.",
+        threat: true, sev: "medium",
+        exp: "Verbose error messages that expose database schema (table names, column names) are an information disclosure vulnerability. An attacker probing the API learns the database structure, which significantly lowers the effort required to craft a SQL injection attack. Error responses must return generic messages to the client; full details should only go to server-side logs.",
+        reg: "ISO 27001:2022 A.8.28 — Secure coding; OWASP API Security A7 — Security Misconfiguration",
+        iso: "ISO 27001 A.8.28"
+      },
+      {
+        id: "L2C4",
+        txt: "The application layer logs all outbound API calls with timestamp, endpoint, HTTP status code, and record count. Logs are written to a centralised log management system.",
+        threat: false, sev: null,
+        exp: "Centralised application-layer logging is a strong positive control. It supports audit trails, anomaly detection, and incident investigation. Document this as working and verify that logs include sufficient detail (what data was sent, not just that a call was made).",
+        reg: null, iso: null
+      },
+      {
+        id: "L2C5",
+        txt: "Aadhaar numbers are not masked or tokenized — full 12-digit Aadhaar numbers are included in the outbound data payload sent to CreditPulse.",
+        threat: true, sev: "critical",
+        exp: "Sending full Aadhaar numbers to a third-party vendor violates UIDAI regulations. CreditPulse is not an authorised requestor under the Aadhaar Act 2016. The application layer must implement Aadhaar masking (show only last 4 digits) or replace with Virtual ID (VID) before any outbound processing. Non-compliance carries criminal liability under S.29 of the Aadhaar Act.",
+        reg: "Aadhaar Act 2016 S.29 — Prohibition on sharing; UIDAI Regulations",
+        iso: "ISO 27001 A.8.11"
+      }
+    ]
+  },
+
+  /* ══════════════════════════════════════
+     LAYER 3 — TRANSMISSION LAYER
+  ══════════════════════════════════════ */
+  {
+    id: "L3",
+    num: "03",
+    icon: "⬡",
+    label: "Transmission Layer",
+    colorCls: "ph-3",
+    subtitle: "Data in motion — the network path from Bharat Finance to CreditPulse",
+    auditChecks: [
+      "Encryption in transit — TLS version and cipher suites",
+      "Protocol security — HTTPS vs HTTP, SFTP vs FTP",
+      "Firewall rules and network segmentation",
+      "IDS/IPS coverage on transfer paths",
+      "Certificate validity and pinning for sensitive endpoints"
+    ],
+    injectedFlaw: {
+      label: "Injected Flaw",
+      txt: "The REST API calls to CreditPulse are made over plain HTTP (port 80), not HTTPS. No TLS encryption is applied at any point in the transmission path."
+    },
+    riskStatement: "Man-in-the-middle attacks, data interception, credential theft in transit",
+    controls: [
+      {
+        id: "L3C1",
+        txt: "All API calls to CreditPulse Analytics are made over plain HTTP: http://api.creditpulse.in/v2/score. HTTPS has not been configured. Confirmed via network capture showing unencrypted traffic on port 80.",
+        threat: true, sev: "critical",
+        exp: "Transmitting customer PAN, income, and financial data over plain HTTP means every packet is readable by anyone on the network path — routers, ISPs, proxies, or an attacker with network access. This is a Man-in-the-Middle (MITM) attack waiting to happen. RBI IT Framework 2023 mandates TLS 1.2+ for all financial data in transit. This must be remediated immediately — suspend transfers until HTTPS with TLS 1.3 is implemented.",
+        reg: "RBI IT Framework 2023 — TLS 1.2+ mandatory; IT Act S.43A — Reasonable security",
+        iso: "ISO 27001 A.8.24 — Use of cryptography"
+      },
+      {
+        id: "L3C2",
+        txt: "Firewall rules restrict outbound connections to CreditPulse's IP range only (203.0.113.0/24). No other external IPs can receive data from the loan origination server.",
+        threat: false, sev: null,
+        exp: "IP allowlisting via firewall rules is a strong network-layer control. It ensures that even if there is a misconfiguration, data can only flow to the approved vendor IP range — not to arbitrary external destinations. Document this as a working control.",
+        reg: null, iso: null
+      },
+      {
+        id: "L3C3",
+        txt: "There is no Intrusion Detection System (IDS) or Intrusion Prevention System (IPS) monitoring the network segment used for the CreditPulse data transfer.",
+        threat: true, sev: "medium",
+        exp: "Without IDS/IPS on the transfer path, anomalous traffic patterns (large data volumes, off-hours transfers, unusual destination ports) go undetected. An attacker who has gained access to the network segment can exfiltrate data without triggering any alerts. IDS/IPS is a detective and preventive control required by RBI IT Framework for internet-facing data transfers.",
+        reg: "RBI IT Framework 2023 — Network security monitoring; ISO 27001 A.8.16",
+        iso: "ISO 27001 A.8.16"
+      },
+      {
+        id: "L3C4",
+        txt: "The CreditPulse API endpoint certificate is self-signed and has expired 4 months ago. The application is configured to skip certificate validation (verify=false in the HTTP client config).",
+        threat: true, sev: "critical",
+        exp: "Skipping TLS certificate validation is as dangerous as using no TLS at all. Any attacker can present any certificate and the client will accept it — making MITM trivial. An expired certificate means even if TLS were enforced, the chain of trust is broken. Both issues must be fixed: obtain a valid CA-signed certificate and re-enable certificate validation in the HTTP client.",
+        reg: "RBI IT Framework 2023 — Certificate management; ISO 27001 A.8.24",
+        iso: "ISO 27001 A.8.24"
+      },
+      {
+        id: "L3C5",
+        txt: "Network segmentation places the loan origination server in an isolated VLAN (VLAN 20) that has no direct internet access — all external traffic is routed through a dedicated DMZ proxy server.",
+        threat: false, sev: null,
+        exp: "Network segmentation via VLANs and DMZ routing is a strong architectural control. It limits the blast radius of a compromise — even if the origination server is breached, the attacker cannot directly reach the internet. All traffic going out must pass through the DMZ proxy where it can be inspected. Document as a working control.",
+        reg: null, iso: null
+      }
+    ]
+  },
+
+  /* ══════════════════════════════════════
+     LAYER 4 — INTERMEDIATE SYSTEMS
+  ══════════════════════════════════════ */
+  {
+    id: "L4",
+    num: "04",
+    icon: "⬡",
+    label: "Intermediate Systems",
+    colorCls: "ph-4",
+    subtitle: "API gateway, message queues, proxies, and cloud processing between sender and receiver",
+    auditChecks: [
+      "API gateway security — authentication, rate limiting, input validation",
+      "Logging and traceability — who touched the data at each hop?",
+      "Data transformation integrity — is data modified in transit?",
+      "Third-party and cloud risk — undisclosed sub-processors?",
+      "Message queue security — is queued data encrypted?"
+    ],
+    injectedFlaw: {
+      label: "Injected Flaw",
+      txt: "The API gateway sitting between Bharat Finance and CreditPulse has no rate limiting configured. Any client can make unlimited API calls per second with no throttling."
+    },
+    riskStatement: "Data tampering in transit, DDoS via unrestricted calls, unauthorized bulk data extraction",
+    controls: [
+      {
+        id: "L4C1",
+        txt: "The API gateway has no rate limiting configured. Load testing showed 10,000 API calls per second were accepted without any throttling, rejection, or alerting.",
+        threat: true, sev: "critical",
+        exp: "Absence of rate limiting enables two serious attacks: (1) An attacker who obtains an API key can enumerate and extract the entire customer database with rapid sequential calls. (2) A DDoS attack can flood the API and take down the credit scoring service. For a financial entity, rate limiting is a baseline security control. Implement per-client rate limits (e.g., 100 calls/minute) with automatic key suspension on anomalous patterns.",
+        reg: "OWASP API Security Top 10 — API4:2023 Unrestricted Resource Consumption; RBI IT Framework",
+        iso: "ISO 27001 A.8.6 — Capacity management"
+      },
+      {
+        id: "L4C2",
+        txt: "The API gateway logs every request: timestamp, source IP, API key used, endpoint called, HTTP status, and response time. Logs are shipped to the central SIEM in real time.",
+        threat: false, sev: null,
+        exp: "Real-time API gateway logging to a SIEM is a strong positive control. It provides full traceability for every API call, enables anomaly detection, and supports forensic investigation. This is exactly what an auditor wants to see at an intermediate system.",
+        reg: null, iso: null
+      },
+      {
+        id: "L4C3",
+        txt: "CreditPulse uses a third-party data enrichment service (DataBoost Pvt Ltd) to append additional bureau data before scorecard computation. Bharat Finance was not informed of this and it is not mentioned in the DPA.",
+        threat: true, sev: "critical",
+        exp: "DataBoost Pvt Ltd is an undisclosed sub-processor receiving Bharat Finance's customer data. DPDPA Section 8(2) requires the Data Fiduciary's (Bharat Finance's) prior written consent for every entity that processes their data. CreditPulse cannot share customer data with DataBoost without Bharat Finance's knowledge and approval. This is a direct DPDPA violation and must be immediately escalated.",
+        reg: "DPDPA 2023 S.8(2) — Sub-processor consent required; IT Act S.43A",
+        iso: "ISO 27001 A.5.19 — Supplier relationships"
+      },
+      {
+        id: "L4C4",
+        txt: "Data in the API gateway's message queue (used for async processing) is stored in plaintext with no at-rest encryption. The queue is accessible to all application service accounts with no role-based restriction.",
+        threat: true, sev: "medium",
+        exp: "Unencrypted message queues with broad access rights mean that customer financial data sitting in the queue between processing steps can be read by any service account — or by an attacker who compromises any one of them. Queue data at rest must be encrypted (AES-256) and access restricted to only the specific services that require it.",
+        reg: "ISO 27001:2022 A.8.24 — Use of cryptography; A.5.15 — Access control",
+        iso: "ISO 27001 A.8.24"
+      },
+      {
+        id: "L4C5",
+        txt: "The API gateway performs input validation — rejecting calls where the PAN field does not match the standard 10-character alphanumeric format before forwarding to CreditPulse.",
+        threat: false, sev: null,
+        exp: "Field-format validation at the API gateway is a good defensive layer. It prevents malformed data from reaching downstream systems and adds a secondary injection-prevention layer on top of the application-layer validation. Document as a working control.",
+        reg: null, iso: null
+      }
+    ]
+  },
+
+  /* ══════════════════════════════════════
+     LAYER 5 — DESTINATION ENDPOINT
+  ══════════════════════════════════════ */
+  {
+    id: "L5",
+    num: "05",
+    icon: "⬡",
+    label: "Destination Endpoint",
+    colorCls: "ph-5",
+    subtitle: "CreditPulse Analytics — the vendor receiving and storing Bharat Finance customer data",
+    auditChecks: [
+      "Data integrity — checksum / hash validation on receipt",
+      "Access controls at vendor — who can read received data?",
+      "Storage encryption — at-rest encryption for received data",
+      "Reconciliation — does received record count match sent?",
+      "Data deletion — is data purged after processing?"
+    ],
+    injectedFlaw: {
+      label: "Injected Flaw",
+      txt: "Customer data at CreditPulse's destination database is stored in plain text — no encryption at rest. The database files are readable by any user with OS-level access to the server."
+    },
+    riskStatement: "Data loss, unauthorized access at vendor, no integrity verification, plain-text exposure",
+    controls: [
+      {
+        id: "L5C1",
+        txt: "CreditPulse's customer data database uses no encryption at rest. A review of the database server configuration confirmed storage files are plain text. Any OS-level user on the server can read the customer records directly.",
+        threat: true, sev: "critical",
+        exp: "Plain-text storage at a vendor site is a critical finding. If CreditPulse's server is breached — by an external attacker, malicious insider, or even a backup tape theft — all customer PAN, financial, and personal data is immediately readable. AES-256 encryption at rest (whether TDE at the database level or filesystem encryption) is a baseline requirement. DPDPA S.8(2) requires the vendor to maintain security standards equivalent to the Data Fiduciary's obligations.",
+        reg: "DPDPA 2023 S.8(2) — Vendor security obligations; IT Act S.43A; ISO 27001 A.8.24",
+        iso: "ISO 27001 A.8.24"
+      },
+      {
+        id: "L5C2",
+        txt: "CreditPulse verifies data integrity on receipt by computing an SHA-256 hash of the received payload and comparing it against a hash value sent by Bharat Finance in the API request header.",
+        threat: false, sev: null,
+        exp: "Hash-based integrity verification is a strong positive control. SHA-256 comparison ensures the data was not tampered with in transit. Any modification to the payload — whether by an attacker or a technical error — would cause the hash to mismatch, triggering a rejection and alert. Document this as a strong working control.",
+        reg: null, iso: null
+      },
+      {
+        id: "L5C3",
+        txt: "At CreditPulse, access to the received customer data is not restricted by role. All 47 employees of CreditPulse have read access to the full customer database — including HR, finance, and sales staff who have no business need for customer PAN or income data.",
+        threat: true, sev: "critical",
+        exp: "Overly broad access rights at the vendor is a critical insider threat risk. The need-to-know principle requires that access to customer data is restricted to only those staff whose role requires it for credit scoring computation. With 47 employees having unrestricted access, the probability of an insider data leak is high. Bharat Finance's DPA must require the vendor to implement RBAC with quarterly access reviews.",
+        reg: "ISO 27001:2022 A.5.15 — Access control; DPDPA 2023 S.8(2) — Security obligations",
+        iso: "ISO 27001 A.5.15"
+      },
+      {
+        id: "L5C4",
+        txt: "CreditPulse performs a record count reconciliation after each transfer — comparing the number of records received against the count declared by Bharat Finance in the API header. Mismatches trigger an automated alert.",
+        threat: false, sev: null,
+        exp: "Record count reconciliation is a good integrity control. It detects data loss in transit (records dropped) and potential injection of extra records. Combined with the SHA-256 hash check, this gives two independent integrity verification layers. Document as a working control.",
+        reg: null, iso: null
+      },
+      {
+        id: "L5C5",
+        txt: "CreditPulse does not have a documented data retention or deletion policy for received customer data. A sample of records from 3 years ago is still present in the live database with no deletion schedule.",
+        threat: true, sev: "medium",
+        exp: "Absence of a data retention and deletion policy at the vendor violates DPDPA S.8(7) which requires a Data Processor to delete personal data once processing is complete. Retaining 3-year-old loan application data far beyond its processing purpose creates unnecessary risk and regulatory exposure. The DPA must specify a maximum retention period and CreditPulse must implement automated deletion.",
+        reg: "DPDPA 2023 S.8(7) — Data deletion when purpose complete; IT Act SPDI Rules",
+        iso: "ISO 27001 A.8.10"
+      }
+    ]
+  },
+
+  /* ══════════════════════════════════════
+     LAYER 6 — AUDIT & MONITORING
+  ══════════════════════════════════════ */
+  {
+    id: "L6",
+    num: "06",
+    icon: "⬡",
+    label: "Audit & Monitoring",
+    colorCls: "ph-6",
+    subtitle: "Cross-cutting controls across all layers — logs, alerts, and non-repudiation",
+    auditChecks: [
+      "Logs: who, what, when — at every layer",
+      "Non-repudiation: proof that a transfer occurred (and what was sent)",
+      "Alerting on anomalies — volume spikes, off-hours, failed auth",
+      "Log integrity — are logs tamper-proof and retained long enough?",
+      "Endpoint monitoring — data exfiltration detection (DLP)"
+    ],
+    injectedFlaw: {
+      label: "Injected Flaw",
+      txt: "Transfer logs at the application layer are not being written. A misconfiguration means the log appender is pointed at a non-existent directory — log files are silently discarded. No one noticed for 6 months."
+    },
+    riskStatement: "No audit trail, no accountability, audit failure, inability to investigate incidents",
+    controls: [
+      {
+        id: "L6C1",
+        txt: "Application-layer transfer logs have not been written for the past 6 months. A misconfigured log appender is pointing to /var/log/app/transfers/ which does not exist. Log entries are silently discarded with no error or alert.",
+        threat: true, sev: "critical",
+        exp: "This is one of the most serious findings — invisible for 6 months. Without application transfer logs, there is zero auditability for what was sent to CreditPulse over this period. If a data breach occurred, there is no way to determine what records were exfiltrated, when, or by which process. RBI IT Framework requires immutable logs for a minimum of 3 years. Silent log failure with no alerting is a monitoring control failure on top of a logging control failure.",
+        reg: "RBI IT Framework 2023 — Audit log retention 3 years; DPDPA 2023 — Accountability principle",
+        iso: "ISO 27001 A.8.15 — Logging"
+      },
+      {
+        id: "L6C2",
+        txt: "Network-layer logs (firewall and DMZ proxy logs) are intact, immutable, and retained for 13 months. They record source IP, destination IP, bytes transferred, and timestamps for every connection.",
+        threat: false, sev: null,
+        exp: "Network-layer log retention is a positive finding. 13-month retention exceeds the typical 12-month operational requirement and the immutable storage protects against tampering. This partially compensates for the missing application logs — an auditor can at least confirm that transfers occurred and their approximate data volume from these logs.",
+        reg: null, iso: null
+      },
+      {
+        id: "L6C3",
+        txt: "There is no Data Loss Prevention (DLP) system monitoring outbound data transfers from the loan origination network segment. Large bulk transfers to external systems go undetected.",
+        threat: true, sev: "medium",
+        exp: "Without DLP monitoring, an insider or compromised account could exfiltrate large volumes of customer data by making bulk API calls and no alert would be triggered. DLP solutions that monitor outbound data volume, content patterns, and destination can detect anomalies — e.g., a transfer of 50,000 records when the daily average is 800. This is a detective control gap.",
+        reg: "RBI IT Framework 2023 — Data exfiltration monitoring; ISO 27001 A.8.12",
+        iso: "ISO 27001 A.8.12"
+      },
+      {
+        id: "L6C4",
+        txt: "A non-repudiation mechanism is in place: CreditPulse sends a signed acknowledgment receipt (digitally signed with their private key) for every transfer batch received. Bharat Finance stores these receipts.",
+        threat: false, sev: null,
+        exp: "Digitally signed acknowledgment receipts are a strong non-repudiation control. They create cryptographic proof that CreditPulse received a specific batch on a specific date — which the vendor cannot later deny. This is essential for dispute resolution and regulatory evidence. Document as a strong working control.",
+        reg: null, iso: null
+      },
+      {
+        id: "L6C5",
+        txt: "No automated alerting is configured for anomalous transfer patterns — such as transfers outside business hours, record counts exceeding the 99th percentile, or API calls from unrecognized IP addresses.",
+        threat: true, sev: "medium",
+        exp: "Absence of anomaly-based alerting means that unusual behavior — a compromised account making late-night bulk transfers, a sudden spike in API volume, or a new IP address accessing the API — goes unnoticed until a human happens to review logs. SIEM-based alerting rules for these patterns are a standard detective control in any mature IS environment. The missing application logs (L6C1) make this even more critical.",
+        reg: "ISO 27001:2022 A.8.16 — Monitoring activities; RBI IT Framework 2023",
+        iso: "ISO 27001 A.8.16"
+      }
+    ]
+  }
+
+  /*
+   * ── TO ADD A NEW LAYER ──────────────────────────
+   * Copy a layer object above, give it a new id (L7),
+   * num, label, colorCls (add CSS class if needed),
+   * auditChecks[], injectedFlaw{}, and controls[].
+   * Everything else builds automatically.
+   * ───────────────────────────────────────────────
+   */
+];
+</script>
+
+<!-- ══════════════════════════════════════════════
+     SECTION 3 — APP ENGINE
+     Pure JS, no frameworks, no hash routing.
+══════════════════════════════════════════════ -->
+<script>
+(function(){
+'use strict';
+
+/* ── STATE ── */
+const ans       = {};   // { controlId: 'threat'|'no-threat' }
+const layerDone = {};   // { layerId: true }
+let activeLayer = 0;
+
+/* ── BOOT ── */
+document.addEventListener('DOMContentLoaded', () => {
+  buildLayerNav();
+  buildAllPanels();
+  showLayer(0);
+});
+
+/* ── HELPERS ── */
+function mk(tag, cls, html){
+  const e = document.createElement(tag);
+  if (cls)  e.className = cls;
+  if (html !== undefined) e.innerHTML = html;
+  return e;
+}
+function btn(cls, label, handler){
+  const b = mk('button', cls, label);
+  b.setAttribute('type','button');
+  b.addEventListener('click', e => { e.preventDefault(); handler(); });
+  return b;
+}
+
+/* ── LAYER NAV ── */
+function buildLayerNav(){
+  const wrap = document.getElementById('layerBtns');
+  LAYERS.forEach((layer, i) => {
+    const b = btn('layer-btn', '', () => showLayer(i));
+    b.id = 'lbtn-' + layer.id;
+    b.innerHTML = `
+      <span class="lbtn-ico">${layer.icon}</span>
+      <span>
+        <span style="display:block">${layer.label}</span>
+        <span class="lbtn-num">Layer ${layer.num}</span>
+      </span>`;
+    wrap.appendChild(b);
+  });
+}
+
+function showLayer(idx){
+  activeLayer = idx;
+  document.querySelectorAll('.layer-btn').forEach((b,i) => b.classList.toggle('active', i === idx));
+  document.querySelectorAll('.layer-panel').forEach((p,i) => p.classList.toggle('active', i === idx));
+  document.getElementById('overallResults').style.display = 'none';
+}
+
+function markLayerDone(layerId){
+  layerDone[layerId] = true;
+  const idx = LAYERS.findIndex(l => l.id === layerId);
+  const btn = document.getElementById('lbtn-' + layerId);
+  if (btn){ btn.classList.add('done'); btn.classList.remove('active'); }
+  /* progress bar */
+  const done = Object.keys(layerDone).length;
+  const total = LAYERS.length;
+  const pct = Math.round((done / total) * 100);
+  document.getElementById('lpFill').style.width = pct + '%';
+  document.getElementById('lpCount').textContent = done + ' of ' + total + ' layers done';
+  /* show overall results when all done */
+  if (done === total) setTimeout(showOverallResults, 600);
+}
+
+/* ── BUILD ALL PANELS ── */
+function buildAllPanels(){
+  const container = document.getElementById('layerPanels');
+  LAYERS.forEach((layer, i) => {
+    const panel = mk('div', 'layer-panel');
+    panel.id = 'panel-' + layer.id;
+    panel.appendChild(buildLayerPanel(layer));
+    container.appendChild(panel);
+  });
+}
+
+function buildLayerPanel(layer){
+  const wrap = mk('div');
+
+  /* header */
+  const hdr = mk('div', 'panel-hdr ' + layer.colorCls);
+  hdr.innerHTML = `
+    <div class="ph-layer">Layer ${layer.num} of ${LAYERS.length}</div>
+    <div class="ph-title">${layer.label}</div>
+    <div class="ph-sub">${layer.subtitle}</div>
+    <div class="ph-risk">⚠ Risk: ${layer.riskStatement}</div>`;
+  wrap.appendChild(hdr);
+
+  /* what the auditor checks */
+  const checks = mk('div', 'audit-checks');
+  checks.innerHTML = `<div class="ac-title">What the auditor checks at this layer</div>`;
+  const ul = mk('ul', 'ac-list');
+  layer.auditChecks.forEach(c => {
+    const li = mk('li', 'ac-item', c); ul.appendChild(li);
+  });
+  checks.appendChild(ul);
+  wrap.appendChild(checks);
+
+  /* injected flaw callout */
+  const flaw = mk('div', 'flaw-callout');
+  flaw.innerHTML = `
+    <div class="flaw-ico">⚑</div>
+    <div class="flaw-body">
+      <div class="flaw-label">${layer.injectedFlaw.label} — deliberately introduced for this exercise</div>
+      <div class="flaw-txt">${layer.injectedFlaw.txt}</div>
+    </div>`;
+  wrap.appendChild(flaw);
+
+  /* instruction */
+  const inst = mk('div', '', `<p style="font-size:13px;color:var(--ink3);margin-bottom:.85rem;line-height:1.6">Review each observation below. Mark whether it is a <strong>Threat / Finding</strong> or the <strong>control is adequate</strong>. The injected flaw above appears as one of these observations — find it.</p>`);
+  wrap.appendChild(inst);
+
+  /* control cards */
+  const cards = mk('div', 'ctrl-cards');
+  layer.controls.forEach((ctrl, ci) => {
+    cards.appendChild(buildCard(ctrl, ci, layer.id));
+  });
+  wrap.appendChild(cards);
+
+  /* submit row */
+  const sr = mk('div', 'submit-row');
+  const prog = mk('span', 'sub-prog');
+  prog.id = 'prog-' + layer.id;
+  prog.textContent = '0 of ' + layer.controls.length + ' answered';
+  const submitBtn = btn('btn-submit', 'Submit This Layer', () => submitLayer(layer.id));
+  submitBtn.id = 'sub-' + layer.id;
+  submitBtn.disabled = true;
+  sr.appendChild(prog); sr.appendChild(submitBtn);
+  wrap.appendChild(sr);
+
+  /* results placeholder */
+  const res = mk('div'); res.id = 'lres-' + layer.id;
+  wrap.appendChild(res);
+
+  return wrap;
+}
+
+/* ── CONTROL CARD ── */
+function buildCard(ctrl, ci, layerId){
+  const card = mk('div', 'ctrl-card');
+  card.id = 'card-' + ctrl.id;
+  card.appendChild(mk('span', 'ctrl-num', `Observation ${ci + 1}`));
+  card.appendChild(mk('p', 'ctrl-txt', ctrl.txt));
+  const btns = mk('div', 'ctrl-btns');
+  const tBtn = btn('ctrl-btn ctrl-btn-t',
+    '<span class="btn-ico ico-t">!</span>Threat — raise as finding',
+    () => pickAnswer(ctrl.id, 'threat', layerId));
+  tBtn.id = 'bt-' + ctrl.id;
+  const nBtn = btn('ctrl-btn ctrl-btn-n',
+    '<span class="btn-ico ico-n">✓</span>Control adequate',
+    () => pickAnswer(ctrl.id, 'no-threat', layerId));
+  nBtn.id = 'bn-' + ctrl.id;
+  btns.appendChild(tBtn); btns.appendChild(nBtn);
+  card.appendChild(btns);
+  const res = mk('div','ctrl-result'); res.id='cr-'+ctrl.id; res.style.display='none';
+  card.appendChild(res);
+  return card;
+}
+
+/* ── PICK ANSWER ── */
+function pickAnswer(ctrlId, val, layerId){
+  if (layerDone[layerId]) return;
+  ans[ctrlId] = val;
+  document.getElementById('bt-'+ctrlId).classList.toggle('sel', val==='threat');
+  document.getElementById('bn-'+ctrlId).classList.toggle('sel', val==='no-threat');
+  const layer = LAYERS.find(l => l.id === layerId);
+  const count = layer.controls.filter(c => ans[c.id] !== undefined).length;
+  const total = layer.controls.length;
+  const pg = document.getElementById('prog-'+layerId);
+  const sb = document.getElementById('sub-'+layerId);
+  if (pg) pg.textContent = count + ' of ' + total + ' answered';
+  if (sb) sb.disabled = count < total;
+}
+
+/* ── SUBMIT LAYER ── */
+function submitLayer(layerId){
+  layerDone[layerId] = true;
+  const layer = LAYERS.find(l => l.id === layerId);
+
+  /* lock buttons */
+  layer.controls.forEach(ctrl => {
+    ['bt-','bn-'].forEach(p => {
+      const b = document.getElementById(p + ctrl.id);
+      if (b) b.disabled = true;
+    });
+    document.getElementById('card-' + ctrl.id).classList.add('submitted');
+    /* show per-card result */
+    showCardResult(ctrl);
+  });
+  /* hide submit row */
+  const sr = document.getElementById('sub-'+layerId);
+  if (sr && sr.parentElement) sr.parentElement.style.display='none';
+  /* show layer results */
+  const resDiv = document.getElementById('lres-'+layerId);
+  if (resDiv){
+    resDiv.appendChild(buildLayerResults(layer));
+    setTimeout(() => animateBars(layerId), 120);
+  }
+  markLayerDone(layerId);
+  /* mark tab */
+  const lbtn = document.getElementById('lbtn-'+layerId);
+  if (lbtn){ lbtn.classList.add('done'); lbtn.classList.remove('active'); }
+}
+
+/* ── PER CARD RESULT ── */
+function showCardResult(ctrl){
+  const el = document.getElementById('cr-'+ctrl.id);
+  if (!el) return;
+  el.style.display = 'block';
+  const ua = ans[ctrl.id];
+  const correct = ctrl.threat ? 'threat' : 'no-threat';
+  const isRight = ua === correct;
+  const uT = ua === 'threat'; const mT = ctrl.threat;
+
+  const cmp = mk('div','cmp-row');
+  cmp.innerHTML = `
+    <div class="cmp-item">
+      <span class="cmp-lbl">Your answer</span>
+      <span class="cmp-val ${uT?'cv-t':'cv-n'}">${uT?'⚠ Threat':'✓ Adequate'}</span>
+    </div>
+    <span class="cmp-arrow">${isRight?'=':'≠'}</span>
+    <div class="cmp-item">
+      <span class="cmp-lbl">Model answer</span>
+      <span class="cmp-val ${mT?'cv-t':'cv-n'}">${mT?'⚠ Threat':'✓ Adequate'}</span>
+    </div>`;
+  el.appendChild(cmp);
+
+  const vb = mk('div','vbox '+(isRight?'vbox-c':'vbox-w'));
+  vb.innerHTML = `<strong>${isRight?'Correct.':'Incorrect.'}</strong> ${ctrl.exp}`;
+  el.appendChild(vb);
+
+  const pills = mk('div', 'pills-row', '');
+  pills.style.cssText = 'display:flex;flex-wrap:wrap;gap:5px;margin-top:5px';
+  if (ctrl.reg  && ctrl.threat) pills.appendChild(mk('span','pill pill-reg', ctrl.reg));
+  if (ctrl.iso  && ctrl.threat) pills.appendChild(mk('span','pill pill-iso', ctrl.iso));
+  if (ctrl.sev) pills.appendChild(mk('span',`pill pill-sev-${ctrl.sev}`, ctrl.sev.toUpperCase()+' RISK'));
+  if (pills.children.length) el.appendChild(pills);
+}
+
+/* ── LAYER RESULTS ── */
+function buildLayerResults(layer){
+  let correct=0, missed=0, falseA=0, critM=0;
+  layer.controls.forEach(c => {
+    const ca = c.threat?'threat':'no-threat';
+    const ua = ans[c.id];
+    if (ua===ca) correct++;
+    else if (c.threat && ua==='no-threat'){missed++; if(c.sev==='critical') critM++;}
+    else if (!c.threat && ua==='threat') falseA++;
+  });
+  const total = layer.controls.length;
+  const score = Math.round((correct/total)*100);
+  const uR = calcLayerRisk(layer, false);
+  const mR = calcLayerRisk(layer, true);
+  const dev = Math.abs(uR - mR);
+
+  const wrap = mk('div','layer-results');
+  wrap.style.cssText = 'margin-top:1.25rem;padding-top:1.25rem;border-top:1px solid var(--border)';
+
+  /* scoreboard */
+  const sb = mk('div','scoreboard');
+  [{n:score+'%',l:'Accuracy',c:'sbn-main'},{n:correct,l:'Correct',c:'sbn-g'},
+   {n:missed,l:'Missed',c:'sbn-r'},{n:falseA,l:'False alarms',c:'sbn-a'}].forEach(item=>{
+    const card=mk('div','sb-card');
+    card.innerHTML=`<div class="sb-n ${item.c}">${item.n}</div><div class="sb-l">${item.l}</div>`;
+    sb.appendChild(card);
+  });
+  wrap.appendChild(sb);
+
+  /* risk bars */
+  const rc = mk('div','risk-cmp');
+  rc.innerHTML = `<div class="risk-cmp-h">Risk Score — Your Assessment vs Model</div>
+  <div class="rbar-rows">
+    <div class="rbar-row">
+      <span class="rbar-lbl">Your score</span>
+      <div class="rbar-track"><div class="rbar-fill rb-u" id="rbu-${layer.id}" style="width:0%"></div></div>
+      <span class="rbar-num ${uR>=70?'rn-h':uR>=40?'rn-m':'rn-l'}">${uR}</span>
+    </div>
+    <div class="rbar-row">
+      <span class="rbar-lbl">Model score</span>
+      <div class="rbar-track"><div class="rbar-fill rb-m" id="rbm-${layer.id}" style="width:0%"></div></div>
+      <span class="rbar-num rn-mod">${mR}</span>
+    </div>
+  </div>`;
+
+  const devCls = dev===0?'dev-ok':dev<=15?'dev-ok':dev<=30?'dev-warn':'dev-bad';
+  const devTxt = dev===0?'Your risk score exactly matches the model. Excellent calibration.'
+    :dev<=15?`Deviates by ${dev} pts from model. Minor calibration gap.`
+    :dev<=30?`Deviates by ${dev} pts. You are ${uR<mR?'under-estimating':'over-estimating'} risk.`
+    :`Deviates by ${dev} pts — significant gap. Review missed threats carefully.`;
+  const dm = mk('div','dev-msg '+devCls);
+  dm.innerHTML = `<strong>Deviation: ${dev} pts.</strong> ${devTxt}`;
+  rc.appendChild(dm);
+  wrap.appendChild(rc);
+
+  /* gap analysis */
+  const missedItems = layer.controls.filter(c=>c.threat&&ans[c.id]==='no-threat');
+  if (missedItems.length){
+    const gw=mk('div','gap-wrap');
+    gw.innerHTML='<div class="gap-h">Threats You Missed at This Layer</div>';
+    missedItems.forEach(c=>{
+      const gi=mk('div',`gap-item gap-${c.sev}`);
+      gi.innerHTML=`
+        <div class="gap-sev ${c.sev==='critical'?'gc':'gm'}">${c.sev.toUpperCase()}</div>
+        <div class="gap-body">
+          <div class="gap-obs">${c.txt}</div>
+          <div class="gap-exp">${c.exp}</div>
+          ${c.reg?`<div class="gap-reg">${c.reg}</div>`:''}
+        </div>`;
+      gw.appendChild(gi);
+    });
+    wrap.appendChild(gw);
+  }
+
+  /* verdict */
+  let msg = '';
+  if(score===100)     msg='Perfect score on this layer. Every threat identified correctly.';
+  else if(score>=80)  msg=`Strong assessment (${score}%).${critM>0?` ${critM} critical finding(s) missed — review before fieldwork.`:' Minor gaps only.'}`;
+  else if(score>=50)  msg=`Moderate (${score}%). Review the missed threats and the regulations they breach.`;
+  else                msg=`Needs improvement (${score}%). ${critM} critical threats missed at this layer.`;
+
+  const fv=mk('div',`final-v ${score>=80?'fv-good':score>=50?'fv-ok':'fv-weak'}`);
+  fv.innerHTML=`<strong>Layer verdict:</strong> ${msg}`;
+  wrap.appendChild(fv);
+
+  /* nav row */
+  const navRow = mk('div','nav-row');
+  const layerIdx = LAYERS.findIndex(l=>l.id===layer.id);
+  const retBtn = btn('btn-retry','Retry this layer', ()=>retryLayer(layer.id));
+  navRow.appendChild(retBtn);
+  if (layerIdx < LAYERS.length - 1){
+    const nextBtn = btn('btn-next-layer',
+      `Next: ${LAYERS[layerIdx+1].label} →`,
+      ()=>showLayer(layerIdx+1));
+    navRow.appendChild(nextBtn);
+  } else {
+    const finBtn = btn('btn-next-layer','View Full Report →', showOverallResults);
+    navRow.appendChild(finBtn);
+  }
+  wrap.appendChild(navRow);
+  return wrap;
+}
+
+function animateBars(layerId){
+  const layer = LAYERS.find(l=>l.id===layerId);
+  const uf=document.getElementById('rbu-'+layerId);
+  const mf=document.getElementById('rbm-'+layerId);
+  if(uf) uf.style.width=calcLayerRisk(layer,false)+'%';
+  if(mf) mf.style.width=calcLayerRisk(layer,true)+'%';
+}
+
+/* ── RISK SCORING ── */
+function calcLayerRisk(layer, useModel){
+  return Math.min(100, layer.controls.reduce((sum,c)=>{
+    const isThreat = useModel ? c.threat : ans[c.id]==='threat';
+    if(!isThreat) return sum;
+    return sum + (c.sev==='critical'?20:c.sev==='medium'?10:5);
+  },0));
+}
+
+/* ── RETRY ── */
+function retryLayer(layerId){
+  const layer = LAYERS.find(l=>l.id===layerId);
+  layer.controls.forEach(c=>delete ans[c.id]);
+  delete layerDone[layerId];
+  /* rebuild panel */
+  const idx = LAYERS.findIndex(l=>l.id===layerId);
+  const oldP = document.getElementById('panel-'+layerId);
+  const newP = mk('div','layer-panel'+(idx===activeLayer?' active':''));
+  newP.id = 'panel-'+layerId;
+  newP.appendChild(buildLayerPanel(layer));
+  oldP.replaceWith(newP);
+  /* remove done state */
+  const lbtn=document.getElementById('lbtn-'+layerId);
+  if(lbtn){lbtn.classList.remove('done');if(idx===activeLayer)lbtn.classList.add('active');}
+  /* update progress */
+  const done=Object.keys(layerDone).length;
+  const pct=Math.round((done/LAYERS.length)*100);
+  document.getElementById('lpFill').style.width=pct+'%';
+  document.getElementById('lpCount').textContent=done+' of '+LAYERS.length+' layers done';
+}
+
+/* ══════════════════════════════════════
+   OVERALL RESULTS
+══════════════════════════════════════ */
+function showOverallResults(){
+  /* hide all layer panels */
+  document.querySelectorAll('.layer-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.layer-btn').forEach(b=>b.classList.remove('active'));
+  const ovDiv = document.getElementById('overallResults');
+  ovDiv.style.display = 'block';
+  ovDiv.innerHTML = '';
+  ovDiv.scrollIntoView({behavior:'smooth', block:'start'});
+  ovDiv.appendChild(buildOverallReport());
+  /* animate layer bars */
+  setTimeout(()=>animateOverallBars(),120);
+}
+
+function buildOverallReport(){
+  /* totals */
+  let totalCorrect=0, totalMissed=0, totalFalse=0, totalControls=0, totalCritMissed=0;
+  LAYERS.forEach(layer=>{
+    layer.controls.forEach(c=>{
+      totalControls++;
+      const ca=c.threat?'threat':'no-threat';
+      const ua=ans[c.id];
+      if(ua===ca) totalCorrect++;
+      else if(c.threat&&ua==='no-threat'){totalMissed++;if(c.sev==='critical')totalCritMissed++;}
+      else if(!c.threat&&ua==='threat') totalFalse++;
+    });
+  });
+  const overallScore = Math.round((totalCorrect/totalControls)*100);
+  const overallRisk  = Math.min(100,LAYERS.reduce((s,l)=>s+calcLayerRisk(l,false),0));
+  const modelRisk    = Math.min(100,LAYERS.reduce((s,l)=>s+calcLayerRisk(l,true),0));
+  const overallDev   = Math.abs(overallRisk-modelRisk);
+
+  const wrap = mk('div');
+
+  /* header */
+  const hdr = mk('div','overall-hdr');
+  hdr.innerHTML=`<div class="ov-h1">Complete Audit Report</div>
+    <div class="ov-sub">${SCENARIO_META.entity} → ${SCENARIO_META.vendor} · All 6 Layers · ${new Date().toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'})}</div>`;
+  wrap.appendChild(hdr);
+
+  /* scorecard */
+  const sc=mk('div','ov-scorecard');
+  [{n:overallScore+'%',l:'Overall accuracy',c:overallScore>=80?'sbn-g':overallScore>=50?'sbn-a':'sbn-r'},
+   {n:totalCorrect+'/'+totalControls,l:'Controls correct',c:'sbn-g'},
+   {n:totalMissed,l:'Threats missed',c:'sbn-r'},
+   {n:totalCritMissed,l:'Critical missed',c:'sbn-r'},
+   {n:totalFalse,l:'False alarms',c:'sbn-a'},
+   {n:overallDev,l:'Risk deviation',c:overallDev<=15?'sbn-g':overallDev<=30?'sbn-a':'sbn-r'}
+  ].forEach(item=>{
+    const card=mk('div','ov-card');
+    card.innerHTML=`<div class="ov-num ${item.c}">${item.n}</div><div class="ov-lbl">${item.l}</div>`;
+    sc.appendChild(card);
+  });
+  wrap.appendChild(sc);
+
+  /* per-layer breakdown */
+  const lb=mk('div','layer-breakdown');
+  lb.innerHTML='<div class="lb-title">Score by Audit Layer</div>';
+  LAYERS.forEach((layer,i)=>{
+    const lCorrect=layer.controls.filter(c=>ans[c.id]===(c.threat?'threat':'no-threat')).length;
+    const lScore=Math.round((lCorrect/layer.controls.length)*100);
+    const lCol=lScore>=80?'var(--green)':lScore>=50?'var(--amber)':'var(--red)';
+    const row=mk('div','lb-row');
+    row.innerHTML=`
+      <span class="lb-name">${layer.num}. ${layer.label}</span>
+      <div class="lb-track"><div class="lb-fill" id="lbf-${layer.id}" style="width:0%;background:${lCol}"></div></div>
+      <span class="lb-num" style="color:${lCol}">${lScore}%</span>`;
+    lb.appendChild(row);
+  });
+  wrap.appendChild(lb);
+
+  /* overall risk comparison */
+  const rc=mk('div','risk-cmp');
+  rc.innerHTML=`<div class="risk-cmp-h">Aggregate Risk Score — Your Assessment vs Model</div>
+  <div class="rbar-rows">
+    <div class="rbar-row">
+      <span class="rbar-lbl">Your risk score</span>
+      <div class="rbar-track"><div class="rbar-fill rb-u" id="ov-rbu" style="width:0%"></div></div>
+      <span class="rbar-num ${overallRisk>=70?'rn-h':overallRisk>=40?'rn-m':'rn-l'}">${overallRisk}</span>
+    </div>
+    <div class="rbar-row">
+      <span class="rbar-lbl">Model risk score</span>
+      <div class="rbar-track"><div class="rbar-fill rb-m" id="ov-rbm" style="width:0%"></div></div>
+      <span class="rbar-num rn-mod">${modelRisk}</span>
+    </div>
+  </div>`;
+  const devCls=overallDev===0?'dev-ok':overallDev<=15?'dev-ok':overallDev<=30?'dev-warn':'dev-bad';
+  const devTxt=overallDev===0?'Your aggregate risk score exactly matches the model. Excellent calibration across all layers.'
+    :overallDev<=15?`Aggregate deviation of ${overallDev} points. Minor calibration gap across the 6 layers.`
+    :overallDev<=30?`Aggregate deviation of ${overallDev} points. You are ${overallRisk<modelRisk?'under-estimating':'over-estimating'} risk across the pipeline.`
+    :`Aggregate deviation of ${overallDev} points. Significant calibration gap — review all missed threats.`;
+  const dm=mk('div','dev-msg '+devCls);
+  dm.innerHTML=`<strong>Aggregate deviation: ${overallDev} pts.</strong> ${devTxt}`;
+  rc.appendChild(dm);
+  wrap.appendChild(rc);
+
+  /* final verdict */
+  let finalMsg='';
+  if(overallScore===100) finalMsg='Outstanding. You identified every injected flaw and every control gap across all 6 audit layers. This represents the calibration of an experienced IS Auditor.';
+  else if(overallScore>=80) finalMsg=`Strong audit performance (${overallScore}%). ${totalCritMissed>0?`${totalCritMissed} critical finding(s) were missed — these would constitute significant under-reporting in a real engagement. Review them before fieldwork.`:'Minor gaps only. You are ready for supervised fieldwork.'}`;
+  else if(overallScore>=60) finalMsg=`Moderate audit performance (${overallScore}%). You identified most findings but missed ${totalMissed} threats including ${totalCritMissed} critical ones. Review the gap analysis at each layer before attempting a real IS Audit engagement.`;
+  else finalMsg=`Needs significant improvement (${overallScore}%). ${totalCritMissed} critical threats were missed across the 6 layers. Return to the audit methodology and regulatory framework before re-attempting this lab.`;
+
+  const fv=mk('div',`final-v ${overallScore>=80?'fv-good':overallScore>=60?'fv-ok':'fv-weak'}`);
+  fv.innerHTML=`<strong>Final verdict:</strong> ${finalMsg}`;
+  wrap.appendChild(fv);
+
+  /* capture + restart */
+  if(CONFIG.capture.enabled){
+    const capRow=mk('div','capture-row');
+    const capTxt=mk('span','cap-txt','Your complete audit report is ready to submit to your instructor.');
+    const capBtn=btn('btn-cap','Submit to Instructor',()=>captureAll(capBtn));
+    const capOk=mk('div','cap-ok','✓ Submitted successfully.');
+    capOk.id='cap-ok-overall';
+    capRow.appendChild(capTxt);capRow.appendChild(capBtn);capRow.appendChild(capOk);
+    wrap.appendChild(capRow);
+  }
+
+  const restartBtn=btn('btn-restart','Restart Lab',()=>location.reload());
+  restartBtn.style.cssText='margin-top:1rem';
+  wrap.appendChild(restartBtn);
+
+  return wrap;
+}
+
+function animateOverallBars(){
+  LAYERS.forEach(layer=>{
+    const lScore=Math.round((layer.controls.filter(c=>ans[c.id]===(c.threat?'threat':'no-threat')).length/layer.controls.length)*100);
+    const el=document.getElementById('lbf-'+layer.id);
+    if(el) el.style.width=lScore+'%';
+  });
+  const oU=LAYERS.reduce((s,l)=>s+calcLayerRisk(l,false),0);
+  const oM=LAYERS.reduce((s,l)=>s+calcLayerRisk(l,true),0);
+  const ru=document.getElementById('ov-rbu');
+  const rm=document.getElementById('ov-rbm');
+  if(ru) ru.style.width=Math.min(100,oU)+'%';
+  if(rm) rm.style.width=Math.min(100,oM)+'%';
+}
+
+/* ── CAPTURE ── */
+function captureAll(triggerBtn){
+  if(!CONFIG.capture.enabled) return;
+  const name=document.getElementById('sName')?.value.trim()||'Anonymous';
+  const roll=document.getElementById('sRoll')?.value.trim()||'';
+  const layerScores={};
+  LAYERS.forEach(l=>{
+    const cor=l.controls.filter(c=>ans[c.id]===(c.threat?'threat':'no-threat')).length;
+    layerScores[l.id]={
+      layerName:l.label,
+      accuracy:Math.round((cor/l.controls.length)*100),
+      userRisk:calcLayerRisk(l,false),
+      modelRisk:calcLayerRisk(l,true),
+      missed:l.controls.filter(c=>c.threat&&ans[c.id]==='no-threat').map(c=>c.id)
+    };
+  });
+  const allControls=LAYERS.flatMap(l=>l.controls).length;
+  const allCorrect=LAYERS.flatMap(l=>l.controls).filter(c=>ans[c.id]===(c.threat?'threat':'no-threat')).length;
+  const payload={
+    submittedAt:new Date().toISOString(),
+    course:CONFIG.courseName,
+    version:CONFIG.courseVersion,
+    student:{name,roll},
+    overallAccuracy:Math.round((allCorrect/allControls)*100),
+    overallUserRisk:Math.min(100,LAYERS.reduce((s,l)=>s+calcLayerRisk(l,false),0)),
+    overallModelRisk:Math.min(100,LAYERS.reduce((s,l)=>s+calcLayerRisk(l,true),0)),
+    layerScores,
+    allAnswers:ans
+  };
+  if(triggerBtn) triggerBtn.disabled=true;
+  fetch(CONFIG.capture.endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
+    .then(()=>{
+      const ok=document.getElementById('cap-ok-overall');
+      if(ok) ok.classList.add('show');
+      document.getElementById('idStatus').textContent='✓ Submitted '+new Date().toLocaleTimeString();
+    })
+    .catch(()=>{if(triggerBtn) triggerBtn.disabled=false;});
+}
+
+})();
+</script>
+</body>
+</html>
